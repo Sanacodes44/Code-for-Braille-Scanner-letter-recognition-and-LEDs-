@@ -1,0 +1,146 @@
+// Bumper switch pins
+const int bumperPin1 = 4;  // Left column
+const int bumperPin2 = 3;  // Middle column
+const int bumperPin3 = 2;  // Right column
+
+
+// LED pins
+const int led1_red = 9;
+const int led1_green = 10;
+
+
+const int led2_red = 8;
+const int led2_green = 12;
+
+
+const int led3_red = A1;
+const int led3_green = A2;
+
+
+String row1 = "";
+String row2 = "";
+bool waitingForRow2 = false;
+
+
+void setup() {
+ Serial.begin(9600);
+
+
+ // Setup bumper switch inputs
+ pinMode(bumperPin1, INPUT_PULLUP);
+ pinMode(bumperPin2, INPUT_PULLUP);
+ pinMode(bumperPin3, INPUT_PULLUP);
+
+
+ // Setup LED outputs
+ pinMode(led1_red, OUTPUT);    pinMode(led1_green, OUTPUT);
+ pinMode(led2_red, OUTPUT);    pinMode(led2_green, OUTPUT);
+ pinMode(led3_red, OUTPUT);    pinMode(led3_green, OUTPUT);
+
+
+ // Turn on red LEDs (not pressed)
+ digitalWrite(led1_red, LOW);    digitalWrite(led1_green, HIGH);
+ digitalWrite(led2_red, LOW);    digitalWrite(led2_green, HIGH);
+ digitalWrite(led3_red, LOW);    digitalWrite(led3_green, HIGH);
+
+
+ Serial.println("Place first row of Braille dots and press ENTER.");
+}
+
+
+void loop() {
+ updateLEDs();
+
+
+ if (Serial.available() > 0) {
+   char incoming = Serial.read();
+
+
+   if (incoming == '\n' || incoming == '\r') {
+     String row = readColumnRow();
+
+
+     if (!waitingForRow2) {
+       row1 = row;
+       waitingForRow2 = true;
+       Serial.println("Row 1 recorded: " + row1);
+       Serial.println("Place second row and press ENTER.");
+     } else {
+       row2 = row;
+       waitingForRow2 = false;
+       Serial.println("Row 2 recorded: " + row2);
+
+
+       String fullBits = row1 + row2;
+       char letter = getLetterFromBits(fullBits);
+       Serial.print("Detected letter: ");
+       Serial.println(letter);
+       Serial.println("Place new first row and press ENTER.");
+     }
+   }
+ }
+}
+
+
+String readColumnRow() {
+ String bits = "";
+ bits += digitalRead(bumperPin1) == LOW ? "1" : "0";  // Left
+ bits += digitalRead(bumperPin2) == LOW ? "1" : "0";  // Middle
+ bits += digitalRead(bumperPin3) == LOW ? "1" : "0";  // Right
+ return bits;
+}
+
+
+char getLetterFromBits(String bits) {
+ if (bits == "100000") return 'a';
+ if (bits == "101000") return 'b';
+ if (bits == "100100") return 'C';
+ if (bits == "110100") return 'd';
+ if (bits == "100001") return 'E';
+ if (bits == "111000") return 'L';
+ if (bits == "111100") return 'V';
+ if (bits == "101100") return 'h';
+ if (bits == "010001") return 'I';
+ if (bits == "011100") return 'S';
+ if (bits == "100010") return 'k';
+ if (bits == "101010") return 'O';
+ if (bits == "110010") return 'm';
+ if (bits == "101110") return 'N';
+ if (bits == "101010") return 'l';
+ if (bits == "111010") return 'p';
+ if (bits == "111110") return 'q';
+ if (bits == "101110") return 'r';
+ if (bits == "011100") return 'S';
+ if (bits == "011110") return 't';
+ if (bits == "100011") return 'u';
+ if (bits == "111100") return 'g';
+ if (bits == "010111") return 'W';
+ if (bits == "110011") return 'x';
+ if (bits == "110111") return 'y';
+ if (bits == "100111") return 'z';
+
+
+ return '?'; // Unknown pattern
+}
+
+
+void updateLEDs() {
+ int state1 = digitalRead(bumperPin1);
+ int state2 = digitalRead(bumperPin2);
+ int state3 = digitalRead(bumperPin3);
+
+
+ // LED 1
+ digitalWrite(led1_red, state1 == LOW ? HIGH : LOW);
+ digitalWrite(led1_green, state1 == LOW ? LOW : HIGH);
+
+
+ // LED 2
+ digitalWrite(led2_red, state2 == LOW ? HIGH : LOW);
+ digitalWrite(led2_green, state2 == LOW ? LOW : HIGH);
+
+
+ // LED 3
+ digitalWrite(led3_red, state3 == LOW ? HIGH : LOW);
+ digitalWrite(led3_green, state3 == LOW ? LOW : HIGH);
+}
